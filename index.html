@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CS Performance Dashboard - G30 AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #0a0a0a; color: #e5e5e5; }
+        .card { transition: all 0.3s ease; }
+        .card:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5); border-color: #3b82f6; }
+        .timeline-line { position: absolute; left: 24px; top: 0; bottom: 0; width: 2px; background-color: #404040; z-index: 0; }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #171717; }
+        ::-webkit-scrollbar-thumb { background: #404040; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
+
+        .modal { transition: opacity 0.25s ease; }
+        body.modal-active { overflow-x: hidden; overflow-y: hidden !important; }
+        
+        input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px #3b82f6; }
+
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-gray-100 bg-neutral-950">
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- Sidebar -->
+        <aside class="hidden md:flex flex-col w-64 bg-black border-r border-neutral-800 shadow-xl">
+            <div class="p-6 text-center border-b border-neutral-800 flex flex-col items-center justify-center">
+                <img src="https://raw.githubusercontent.com/Giovanag30/g30/8064860730a55365eaf57019917177446979d57b/g30.jpg" 
+                     alt="G30 AI Logo" 
+                     onerror="this.src='https://via.placeholder.com/60?text=G30'"
+                     class="h-16 w-auto object-contain mb-2 hover:opacity-90 transition-opacity rounded-lg">
+                <p class="text-xs text-neutral-500 mt-1 uppercase tracking-widest">Customer Success</p>
+            </div>
+            <nav class="flex-1 p-4 space-y-2">
+                <a href="#" onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item flex items-center p-3 rounded-lg bg-blue-700 text-white font-medium border border-blue-600 shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+                    <i class="fas fa-chart-line w-6"></i> Dashboard CS
+                </a>
+                <a href="#" onclick="switchTab('callblock')" id="nav-callblock" class="nav-item flex items-center p-3 rounded-lg hover:bg-neutral-800 text-neutral-400 transition hover:text-blue-400">
+                    <i class="fas fa-stopwatch w-6"></i> Bloco de Ligação
+                </a>
+                <a href="#" onclick="switchTab('routine')" id="nav-routine" class="nav-item flex items-center p-3 rounded-lg hover:bg-neutral-800 text-neutral-400 transition hover:text-blue-400">
+                    <i class="fas fa-clock w-6"></i> Rotina Diária
+                </a>
+            </nav>
+            <div class="p-4 border-t border-neutral-800 bg-neutral-900/50">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-blue-700 flex items-center justify-center text-lg font-bold text-white shadow-lg border border-blue-500">CS</div>
+                    <div>
+                        <p class="text-sm font-semibold text-white">Analista de CS</p>
+                        <p class="text-xs text-blue-400"><i class="fas fa-circle text-[8px] mr-1"></i>Online</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col overflow-y-auto overflow-x-hidden relative bg-neutral-950">
+            
+            <!-- Mobile Header -->
+            <div class="md:hidden bg-black border-b border-neutral-800 text-white p-4 flex justify-between items-center">
+                <img src="https://raw.githubusercontent.com/Giovanag30/g30/8064860730a55365eaf57019917177446979d57b/g30.jpg" alt="G30 AI" class="h-10 w-auto rounded-md" onerror="this.src='https://via.placeholder.com/40?text=G30'">
+                <button class="text-white"><i class="fas fa-bars"></i></button>
+            </div>
+
+            <div class="p-6 md:p-8 max-w-7xl mx-auto w-full">
+                
+                <!-- SECTION: DASHBOARD -->
+                <div id="dashboard-section" class="space-y-6 animate-fade-in">
+                    <header class="flex flex-col md:flex-row md:justify-between md:items-end mb-6 border-b border-neutral-800 pb-4 gap-4">
+                        <div>
+                            <h2 class="text-3xl font-bold text-white">Painel de Customer Success</h2>
+                            <p class="text-neutral-400">Acompanhamento de retenção e engajamento.</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="bg-blue-500/20 text-blue-400 border border-blue-500/30 text-sm font-medium px-4 py-2 rounded-full shadow-[0_0_10px_rgba(59,130,246,0.1)]">Métricas Diárias</span>
+                        </div>
+                    </header>
+
+                    <!-- KPI Cards (4 específicos para CS) -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        
+                        <!-- 1. Ligações Realizadas -->
+                        <div class="card bg-neutral-900 p-5 rounded-xl border border-neutral-800 relative overflow-hidden group">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-indigo-500/10 rounded-full -mr-10 -mt-10 z-0 transition-transform group-hover:scale-150 duration-500"></div>
+                            <div class="relative z-10">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h3 class="text-neutral-400 font-medium text-xs uppercase tracking-wider">Lig. Realizadas</h3>
+                                    <i class="fas fa-headset text-indigo-500 bg-indigo-500/10 p-2 rounded-lg border border-indigo-500/20"></i>
+                                </div>
+                                <div class="flex items-end gap-2">
+                                    <span id="display-calls-made" class="text-3xl font-bold text-white">0</span>
+                                    <span class="text-xs text-neutral-500 mb-1 font-mono">/ 30</span>
+                                </div>
+                                <div class="w-full bg-neutral-800 rounded-full h-2 mt-4 overflow-hidden">
+                                    <div id="bar-calls-made" class="bg-gradient-to-r from-indigo-600 to-indigo-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Ligações Atendidas -->
+                        <div class="card bg-neutral-900 p-5 rounded-xl border border-neutral-800 relative overflow-hidden group">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full -mr-10 -mt-10 z-0 transition-transform group-hover:scale-150 duration-500"></div>
+                            <div class="relative z-10">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h3 class="text-neutral-400 font-medium text-xs uppercase tracking-wider">Lig. Atendidas</h3>
+                                    <i class="fas fa-phone-volume text-emerald-500 bg-emerald-500/10 p-2 rounded-lg border border-emerald-500/20"></i>
+                                </div>
+                                <div class="flex items-end gap-2">
+                                    <span id="display-calls-answered" class="text-3xl font-bold text-white">0</span>
+                                    <span class="text-xs text-neutral-500 mb-1 font-mono">/ 15</span>
+                                </div>
+                                <div class="w-full bg-neutral-800 rounded-full h-2 mt-4 overflow-hidden">
+                                    <div id="bar-calls-answered" class="bg-gradient-to-r from-emerald-600 to-emerald-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Contatos com Clientes -->
+                        <div class="card bg-neutral-900 p-5 rounded-xl border border-neutral-800 relative overflow-hidden group">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-full -mr-10 -mt-10 z-0 transition-transform group-hover:scale-150 duration-500"></div>
+                            <div class="relative z-10">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h3 class="text-neutral-400 font-medium text-xs uppercase tracking-wider">Contatos (WhatsApp/Email)</h3>
+                                    <i class="fas fa-comments text-purple-500 bg-purple-500/10 p-2 rounded-lg border border-purple-500/20"></i>
+                                </div>
+                                <div class="flex items-end gap-2">
+                                    <span id="display-contacts" class="text-3xl font-bold text-white">0</span>
+                                    <span class="text-xs text-neutral-500 mb-1 font-mono">/ 40</span>
+                                </div>
+                                <div class="w-full bg-neutral-800 rounded-full h-2 mt-4 overflow-hidden">
+                                    <div id="bar-contacts" class="bg-gradient-to-r from-purple-600 to-purple-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. Reuniões Realizadas -->
+                        <div class="card bg-neutral-900 p-5 rounded-xl border border-orange-700/30 relative overflow-hidden group">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-orange-500/10 rounded-full -mr-10 -mt-10 z-0 transition-transform group-hover:scale-150 duration-500"></div>
+                            <div class="relative z-10">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h3 class="text-orange-500 font-bold text-xs uppercase tracking-wider">Reuniões Realizadas</h3>
+                                    <i class="fas fa-video text-orange-500 bg-orange-500/10 p-2 rounded-lg border border-orange-500/20"></i>
+                                </div>
+                                <div class="flex items-end gap-2">
+                                    <span id="display-meetings" class="text-3xl font-bold text-white">0</span>
+                                    <span class="text-xs text-neutral-500 mb-1 font-mono">/ 5</span>
+                                </div>
+                                <div class="w-full bg-neutral-800 rounded-full h-2 mt-4 overflow-hidden">
+                                    <div id="bar-meetings" class="bg-gradient-to-r from-orange-600 to-orange-400 h-2 rounded-full transition-all duration-500 shadow-[0_0_10px_rgba(249,115,22,0.3)]" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Input & Analysis -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-1 bg-neutral-900 p-6 rounded-xl border border-neutral-800 shadow-lg">
+                            <h3 class="text-lg font-bold text-white mb-4 border-b border-neutral-800 pb-2"><i class="fas fa-pen mr-2 text-blue-500"></i>Atualizar Números</h3>
+                            <form id="kpi-form" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-medium text-neutral-400 uppercase tracking-wide mb-1">Ligações Realizadas</label>
+                                    <input type="number" id="input-calls-made" class="w-full bg-neutral-950 border border-neutral-700 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors" placeholder="0" oninput="updateDashboard()">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-neutral-400 uppercase tracking-wide mb-1">Ligações Atendidas</label>
+                                    <input type="number" id="input-calls-answered" class="w-full bg-neutral-950 border border-neutral-700 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="0" oninput="updateDashboard()">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-neutral-400 uppercase tracking-wide mb-1">Contatos c/ Clientes (Wpp/Email)</label>
+                                    <input type="number" id="input-contacts" class="w-full bg-neutral-950 border border-neutral-700 rounded-lg p-2.5 text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-colors" placeholder="0" oninput="updateDashboard()">
+                                </div>
+                                <div class="pt-2">
+                                    <label class="block text-xs font-bold text-orange-500 uppercase tracking-wide mb-1">Reuniões Realizadas</label>
+                                    <input type="number" id="input-meetings" class="w-full bg-neutral-950 border border-orange-700/50 rounded-lg p-3 text-white focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors font-bold text-lg" placeholder="0" oninput="updateDashboard()">
+                                </div>
+                                <div class="pt-4 mt-2 border-t border-neutral-800">
+                                    <button type="button" onclick="generateReport()" class="w-full bg-gradient-to-r from-blue-700 to-blue-600 text-white font-bold py-3 rounded-lg hover:from-blue-600 hover:to-blue-500 transition shadow-lg flex items-center justify-center gap-2">
+                                        <i class="fas fa-file-alt"></i> Gerar Relatório Diário
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Conversion Analysis -->
+                        <div class="lg:col-span-2 bg-neutral-900 p-6 rounded-xl border border-neutral-800 shadow-lg">
+                            <h3 class="text-lg font-bold text-white mb-4 border-b border-neutral-800 pb-2"><i class="fas fa-chart-pie mr-2 text-blue-500"></i>Análise de Eficiência (CS)</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="h-64 relative">
+                                    <canvas id="efficiencyChart"></canvas>
+                                </div>
+                                <div class="space-y-4 flex flex-col justify-center">
+                                    <div class="bg-neutral-950 p-4 rounded-lg border border-neutral-800 hover:border-emerald-500/30 transition-colors">
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-sm font-medium text-neutral-400">Taxa de Atendimento (Ligação)</span>
+                                            <span id="rate-answering" class="text-xl font-bold text-emerald-500">0%</span>
+                                        </div>
+                                        <div class="w-full bg-neutral-800 rounded-full h-2 mt-2 overflow-hidden">
+                                            <div id="prog-answering" class="bg-emerald-600 h-2 rounded-full" style="width: 0%"></div>
+                                        </div>
+                                        <p class="text-xs text-neutral-600 mt-2">Atendidas / Realizadas</p>
+                                    </div>
+                                    <div class="bg-neutral-950 p-4 rounded-lg border border-neutral-800 hover:border-orange-500/30 transition-colors">
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-sm font-medium text-neutral-400">Conversão em Reuniões</span>
+                                            <span id="rate-meetings" class="text-xl font-bold text-orange-500">0%</span>
+                                        </div>
+                                        <div class="w-full bg-neutral-800 rounded-full h-2 mt-2 overflow-hidden">
+                                            <div id="prog-meetings" class="bg-orange-600 h-2 rounded-full" style="width: 0%"></div>
+                                        </div>
+                                        <p class="text-xs text-neutral-600 mt-2">Reuniões / Total de Contatos</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION: BLOCO DE LIGAÇÃO -->
+                <div id="callblock-section" class="hidden space-y-6 animate-fade-in">
+                    <header class="flex flex-col md:flex-row md:justify-between md:items-end mb-6 border-b border-neutral-800 pb-4 gap-4">
+                        <div>
+                            <h2 class="text-3xl font-bold text-white">Bloco de Ligação</h2>
+                            <p class="text-neutral-400">Foco total de 50 minutos. Registre os resultados deste sprint.</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 text-sm font-medium px-4 py-2 rounded-full shadow-[0_0_10px_rgba(99,102,241,0.1)]"><i class="fas fa-bolt mr-1"></i> Power Hour</span>
+                        </div>
+                    </header>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        
+                        <!-- Timer Zone -->
+                        <div class="bg-neutral-900 p-8 rounded-xl border border-neutral-800 shadow-lg flex flex-col items-center justify-center relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-full h-1 bg-neutral-800">
+                                <div id="timer-progress" class="h-1 bg-blue-500 transition-all duration-1000 ease-linear" style="width: 100%"></div>
+                            </div>
+                            
+                            <h3 class="text-neutral-400 font-medium uppercase tracking-widest text-sm mb-6">Tempo Restante</h3>
+                            
+                            <div id="timer-display" class="text-7xl md:text-8xl font-black text-white tracking-tight mb-8 font-mono tabular-nums drop-shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+                                50:00
+                            </div>
+
+                            <div class="flex gap-4 w-full max-w-xs">
+                                <button onclick="toggleTimer()" id="btn-timer-toggle" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2">
+                                    <i class="fas fa-play"></i> Iniciar
+                                </button>
+                                <button onclick="resetTimer()" class="px-5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-bold rounded-lg transition-colors border border-neutral-700 flex items-center justify-center">
+                                    <i class="fas fa-redo-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Sprint Metrics Zone -->
+                        <div class="bg-neutral-900 p-6 rounded-xl border border-neutral-800 shadow-lg">
+                            <div class="flex justify-between items-center mb-6 border-b border-neutral-800 pb-4">
+                                <h3 class="text-lg font-bold text-white"><i class="fas fa-tasks mr-2 text-blue-500"></i>Métricas do Bloco</h3>
+                                <button onclick="resetBlockMetrics()" class="text-xs text-neutral-500 hover:text-red-400 transition"><i class="fas fa-trash-alt mr-1"></i>Zerar</button>
+                            </div>
+
+                            <div class="space-y-4">
+                                <!-- Counter 1 -->
+                                <div class="flex items-center justify-between bg-neutral-950 p-4 rounded-lg border border-neutral-800">
+                                    <div class="flex items-center gap-3">
+                                        <i class="fas fa-headset text-indigo-500 bg-indigo-500/10 p-2 rounded-lg text-sm"></i>
+                                        <div>
+                                            <h4 class="text-white font-medium text-sm">Ligações Realizadas</h4>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <button onclick="updateBlockMetric('made', -1)" class="w-8 h-8 flex items-center justify-center bg-neutral-800 rounded-full text-neutral-400 hover:text-white hover:bg-neutral-700 transition"><i class="fas fa-minus text-xs"></i></button>
+                                        <span id="block-calls-made" class="text-xl font-bold text-white w-8 text-center font-mono">0</span>
+                                        <button onclick="updateBlockMetric('made', 1)" class="w-8 h-8 flex items-center justify-center bg-indigo-600 rounded-full text-white hover:bg-indigo-500 transition shadow-[0_0_10px_rgba(79,70,229,0.3)]"><i class="fas fa-plus text-xs"></i></button>
+                                    </div>
+                                </div>
+
+                                <!-- Counter 2 -->
+                                <div class="flex items-center justify-between bg-neutral-950 p-4 rounded-lg border border-neutral-800">
+                                    <div class="flex items-center gap-3">
+                                        <i class="fas fa-phone-volume text-emerald-500 bg-emerald-500/10 p-2 rounded-lg text-sm"></i>
+                                        <div>
+                                            <h4 class="text-white font-medium text-sm">Ligações Atendidas</h4>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <button onclick="updateBlockMetric('answered', -1)" class="w-8 h-8 flex items-center justify-center bg-neutral-800 rounded-full text-neutral-400 hover:text-white hover:bg-neutral-700 transition"><i class="fas fa-minus text-xs"></i></button>
+                                        <span id="block-calls-answered" class="text-xl font-bold text-white w-8 text-center font-mono">0</span>
+                                        <button onclick="updateBlockMetric('answered', 1)" class="w-8 h-8 flex items-center justify-center bg-emerald-600 rounded-full text-white hover:bg-emerald-500 transition shadow-[0_0_10px_rgba(16,185,129,0.3)]"><i class="fas fa-plus text-xs"></i></button>
+                                    </div>
+                                </div>
+
+                                <!-- Counter 3 -->
+                                <div class="flex items-center justify-between bg-neutral-950 p-4 rounded-lg border border-neutral-800">
+                                    <div class="flex items-center gap-3">
+                                        <i class="fas fa-check-circle text-orange-500 bg-orange-500/10 p-2 rounded-lg text-sm"></i>
+                                        <div>
+                                            <h4 class="text-white font-medium text-sm">Objetivo Concluído</h4>
+                                            <p class="text-xs text-neutral-500">Agendamentos, Retenção, etc.</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <button onclick="updateBlockMetric('objective', -1)" class="w-8 h-8 flex items-center justify-center bg-neutral-800 rounded-full text-neutral-400 hover:text-white hover:bg-neutral-700 transition"><i class="fas fa-minus text-xs"></i></button>
+                                        <span id="block-objective" class="text-xl font-bold text-white w-8 text-center font-mono">0</span>
+                                        <button onclick="updateBlockMetric('objective', 1)" class="w-8 h-8 flex items-center justify-center bg-orange-600 rounded-full text-white hover:bg-orange-500 transition shadow-[0_0_10px_rgba(249,115,22,0.3)]"><i class="fas fa-plus text-xs"></i></button>
+                                    </div>
+                                </div>
+                                
+                                <div class="pt-2">
+                                    <button onclick="syncBlockToDashboard()" class="w-full mt-2 bg-neutral-800 border border-neutral-700 hover:border-blue-500 hover:bg-neutral-800/80 text-neutral-300 py-2.5 rounded-lg transition-all text-sm font-medium flex items-center justify-center gap-2">
+                                        <i class="fas fa-cloud-upload-alt"></i> Somar métricas ao Dashboard Geral
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION: ROTINA -->
+                <div id="routine-section" class="hidden space-y-6 animate-fade-in">
+                    <header class="border-b border-neutral-800 pb-4 mb-6">
+                        <h2 class="text-3xl font-bold text-white">Rotina CS</h2>
+                        <p class="text-neutral-400">Fluxo focado na retenção e sucesso do cliente.</p>
+                    </header>
+                    <div class="bg-neutral-900 p-8 rounded-xl border border-neutral-800 relative shadow-lg">
+                        <div class="timeline-line ml-3 md:ml-0 md:left-8 bg-neutral-700"></div>
+                        <div class="space-y-6 relative z-10">
+                            <div class="flex flex-col md:flex-row gap-4 group">
+                                <div class="flex items-center gap-4 md:w-48 flex-shrink-0">
+                                    <div class="w-4 h-4 rounded-full bg-blue-500 border-4 border-neutral-900 shadow-[0_0_10px_rgba(59,130,246,0.8)] ml-1 md:ml-6 z-10"></div>
+                                    <span class="font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-md text-sm">09:00 - 10:00</span>
+                                </div>
+                                <div class="bg-neutral-950 p-4 rounded-lg border border-neutral-800 flex-1 hover:border-blue-500 transition">
+                                    <h4 class="font-bold text-white">Análise de Health Score & Tickets</h4>
+                                    <p class="text-sm text-neutral-400">Revisão das contas em risco (churn) e triagem de pendências no suporte.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex flex-col md:flex-row gap-4 group">
+                                <div class="flex items-center gap-4 md:w-48 flex-shrink-0">
+                                    <div class="w-4 h-4 rounded-full bg-neutral-600 border-4 border-neutral-900 ml-1 md:ml-6 z-10"></div>
+                                    <span class="font-bold text-neutral-400 bg-neutral-800 border border-neutral-700 px-3 py-1 rounded-md text-sm">10:00 - 12:30</span>
+                                </div>
+                                <div class="bg-neutral-950 p-4 rounded-lg border border-neutral-800 flex-1 hover:border-neutral-500 transition">
+                                    <h4 class="font-bold text-white">Touchpoints e Onboarding</h4>
+                                    <p class="text-sm text-neutral-400">Ligações ativas, e-mails de acompanhamento e reuniões de setup com novos clientes.</p>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col md:flex-row gap-4 group">
+                                <div class="flex items-center gap-4 md:w-48 flex-shrink-0">
+                                    <div class="w-4 h-4 rounded-full bg-neutral-600 border-4 border-neutral-900 ml-1 md:ml-6 z-10"></div>
+                                    <span class="font-bold text-neutral-400 bg-neutral-800 border border-neutral-700 px-3 py-1 rounded-md text-sm">14:00 - 17:00</span>
+                                </div>
+                                <div class="bg-neutral-950 p-4 rounded-lg border border-neutral-800 flex-1 hover:border-neutral-500 transition">
+                                    <h4 class="font-bold text-white">Reuniões de Alinhamento (EBR/QBR)</h4>
+                                    <p class="text-sm text-neutral-400">Apresentação de resultados, upsell e engajamento com contas Enterprise.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL -->
+    <div id="report-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-90 opacity-0 transition-opacity duration-300 backdrop-blur-sm">
+        <div class="bg-neutral-900 rounded-xl border border-neutral-800 shadow-2xl p-6 w-full max-w-lg mx-4 transform transition-transform duration-300 scale-95">
+            <div class="flex justify-between items-center mb-4 border-b border-neutral-800 pb-2">
+                <h3 class="text-xl font-bold text-white">Relatório Gerado</h3>
+                <button onclick="closeReportModal()" class="text-neutral-500 hover:text-white transition">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <textarea id="report-content" class="w-full h-56 p-4 bg-neutral-950 border border-neutral-800 rounded-lg font-mono text-sm mb-4 resize-none text-neutral-300 focus:outline-none" readonly></textarea>
+            <div class="flex gap-3">
+                <button onclick="closeReportModal()" class="flex-1 px-4 py-2 border border-neutral-700 text-neutral-400 rounded-lg hover:bg-neutral-800 transition">Fechar</button>
+                <button onclick="copyReport()" class="flex-1 px-4 py-2 bg-blue-700 text-white rounded-lg hover:bg-blue-600 transition font-bold">Copiar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Função de navegação entre abas
+        function switchTab(tabId) {
+            ['dashboard', 'callblock', 'routine'].forEach(id => {
+                document.getElementById(id + '-section').classList.add('hidden');
+                const btn = document.getElementById('nav-' + id);
+                if (btn) {
+                    btn.classList.remove('bg-blue-700', 'text-white', 'border', 'border-blue-600', 'shadow-[0_0_15px_rgba(59,130,246,0.3)]');
+                    btn.classList.add('hover:bg-neutral-800', 'text-neutral-400');
+                }
+            });
+
+            document.getElementById(tabId + '-section').classList.remove('hidden');
+            const activeBtn = document.getElementById('nav-' + tabId);
+            if (activeBtn) {
+                activeBtn.classList.remove('hover:bg-neutral-800', 'text-neutral-400');
+                activeBtn.classList.add('bg-blue-700', 'text-white', 'border', 'border-blue-600', 'shadow-[0_0_15px_rgba(59,130,246,0.3)]');
+            }
+        }
+
+        // Metas para CS (podem ser ajustadas conforme a operação da G30)
+        const GOALS = { callsMade: 30, callsAnswered: 15, contacts: 40, meetings: 5 };
+
+        // Configuração do Gráfico (Chart.js)
+        Chart.defaults.color = '#a3a3a3';
+        Chart.defaults.borderColor = '#262626';
+
+        const ctx = document.getElementById('efficiencyChart').getContext('2d');
+        let efficiencyChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Eficiência (%)'],
+                datasets: [{
+                    label: 'Taxa de Atendimento',
+                    data: [0],
+                    backgroundColor: ['#10b981'], // emerald
+                    borderRadius: 6
+                }, {
+                    label: 'Conv. Reuniões',
+                    data: [0],
+                    backgroundColor: ['#f97316'], // orange
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, max: 100 } }
+            }
+        });
+
+        // Atualização em tempo real do Dashboard
+        function updateDashboard() {
+            const vals = {
+                callsMade: parseInt(document.getElementById('input-calls-made').value) || 0,
+                callsAnswered: parseInt(document.getElementById('input-calls-answered').value) || 0,
+                contacts: parseInt(document.getElementById('input-contacts').value) || 0,
+                meetings: parseInt(document.getElementById('input-meetings').value) || 0
+            };
+
+            // Atualiza Cards e Barras
+            const mappings = [
+                { key: 'callsMade', id: 'calls-made' },
+                { key: 'callsAnswered', id: 'calls-answered' },
+                { key: 'contacts', id: 'contacts' },
+                { key: 'meetings', id: 'meetings' }
+            ];
+
+            mappings.forEach(m => {
+                const display = document.getElementById('display-' + m.id);
+                if (display) display.innerText = vals[m.key];
+                
+                const bar = document.getElementById('bar-' + m.id);
+                if (bar) bar.style.width = Math.min((vals[m.key] / GOALS[m.key]) * 100, 100) + '%';
+            });
+
+            // Lógica de Taxas
+            const rateAnswering = vals.callsMade > 0 ? ((vals.callsAnswered / vals.callsMade) * 100).toFixed(1) : 0;
+            const rateMeetings = vals.contacts > 0 ? ((vals.meetings / vals.contacts) * 100).toFixed(1) : 0;
+            
+            document.getElementById('rate-answering').innerText = rateAnswering + '%';
+            document.getElementById('prog-answering').style.width = Math.min(rateAnswering, 100) + '%';
+            
+            document.getElementById('rate-meetings').innerText = rateMeetings + '%';
+            document.getElementById('prog-meetings').style.width = Math.min(rateMeetings, 100) + '%';
+            
+            efficiencyChart.data.datasets[0].data = [rateAnswering];
+            efficiencyChart.data.datasets[1].data = [rateMeetings];
+            efficiencyChart.update();
+        }
+
+        // Geração do Relatório
+        function generateReport() {
+            const date = new Date().toLocaleDateString('pt-BR');
+            const data = {
+                callsMade: document.getElementById('input-calls-made').value || '0',
+                callsAnswered: document.getElementById('input-calls-answered').value || '0',
+                contacts: document.getElementById('input-contacts').value || '0',
+                meetings: document.getElementById('input-meetings').value || '0'
+            };
+
+            const text = `🏆 RELATÓRIO DE CS - G30 AI\n📅 Data: ${date}\n\n📞 TELEFONIA:\n• Ligações Realizadas: ${data.callsMade}\n• Ligações Atendidas: ${data.callsAnswered}\n\n🤝 RELACIONAMENTO:\n• Contatos com Clientes: ${data.contacts}\n• Reuniões Realizadas: ${data.meetings}\n\n--------------------------------\n_Gerado via G30 AI Dashboard CS_`;
+            
+            document.getElementById('report-content').value = text;
+            const modal = document.getElementById('report-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('div').classList.replace('scale-95', 'scale-100');
+            }, 10);
+            document.body.classList.add('modal-active');
+        }
+
+        // Fechar Modal
+        function closeReportModal() {
+            const modal = document.getElementById('report-modal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('div').classList.replace('scale-100', 'scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.classList.remove('modal-active');
+            }, 300);
+        }
+
+        // Copiar texto
+        function copyReport() {
+            const content = document.getElementById('report-content');
+            content.select();
+            document.execCommand('copy');
+            const btn = event.currentTarget;
+            btn.innerText = 'Copiado!';
+            setTimeout(() => btn.innerText = 'Copiar', 2000);
+        }
+
+        // --- LÓGICA DO BLOCO DE LIGAÇÃO (TIMER E MÉTRICAS) ---
+        
+        const SPRINT_TIME = 50 * 60; // 50 minutos em segundos
+        let timeLeft = SPRINT_TIME;
+        let timerInterval = null;
+        let isRunning = false;
+
+        let blockMetrics = {
+            made: 0,
+            answered: 0,
+            objective: 0
+        };
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function updateTimerUI() {
+            document.getElementById('timer-display').innerText = formatTime(timeLeft);
+            const progress = (timeLeft / SPRINT_TIME) * 100;
+            document.getElementById('timer-progress').style.width = `${progress}%`;
+            
+            // Muda cor se estiver acabando (menos de 5 min)
+            const displayEl = document.getElementById('timer-display');
+            if (timeLeft <= 300) {
+                displayEl.classList.remove('text-white', 'drop-shadow-[0_0_15px_rgba(59,130,246,0.3)]');
+                displayEl.classList.add('text-orange-500', 'drop-shadow-[0_0_15px_rgba(249,115,22,0.3)]');
+            } else {
+                displayEl.classList.add('text-white', 'drop-shadow-[0_0_15px_rgba(59,130,246,0.3)]');
+                displayEl.classList.remove('text-orange-500', 'drop-shadow-[0_0_15px_rgba(249,115,22,0.3)]');
+            }
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('btn-timer-toggle');
+            
+            if (isRunning) {
+                // Pausar
+                clearInterval(timerInterval);
+                btn.innerHTML = '<i class="fas fa-play"></i> Continuar';
+                btn.classList.replace('bg-orange-600', 'bg-blue-600');
+                btn.classList.replace('hover:bg-orange-500', 'hover:bg-blue-500');
+            } else {
+                // Iniciar
+                timerInterval = setInterval(() => {
+                    if (timeLeft > 0) {
+                        timeLeft--;
+                        updateTimerUI();
+                    } else {
+                        clearInterval(timerInterval);
+                        isRunning = false;
+                        btn.innerHTML = '<i class="fas fa-check"></i> Finalizado';
+                        // Feedback sonoro/visual poderia ir aqui
+                    }
+                }, 1000);
+                btn.innerHTML = '<i class="fas fa-pause"></i> Pausar';
+                btn.classList.replace('bg-blue-600', 'bg-orange-600');
+                btn.classList.replace('hover:bg-blue-500', 'hover:bg-orange-500');
+            }
+            isRunning = !isRunning;
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isRunning = false;
+            timeLeft = SPRINT_TIME;
+            updateTimerUI();
+            
+            const btn = document.getElementById('btn-timer-toggle');
+            btn.innerHTML = '<i class="fas fa-play"></i> Iniciar';
+            btn.classList.remove('bg-orange-600', 'hover:bg-orange-500');
+            btn.classList.add('bg-blue-600', 'hover:bg-blue-500');
+        }
+
+        function updateBlockMetric(type, change) {
+            blockMetrics[type] = Math.max(0, blockMetrics[type] + change);
+            document.getElementById(`block-${type === 'made' ? 'calls-made' : type === 'answered' ? 'calls-answered' : 'objective'}`).innerText = blockMetrics[type];
+        }
+
+        function resetBlockMetrics() {
+            blockMetrics = { made: 0, answered: 0, objective: 0 };
+            document.getElementById('block-calls-made').innerText = '0';
+            document.getElementById('block-calls-answered').innerText = '0';
+            document.getElementById('block-objective').innerText = '0';
+        }
+
+        function syncBlockToDashboard() {
+            // Soma as métricas do bloco aos inputs do dashboard principal
+            const inputMade = document.getElementById('input-calls-made');
+            const inputAnswered = document.getElementById('input-calls-answered');
+            const inputMeetings = document.getElementById('input-meetings'); // Usando "objetivo" como "reuniões"
+            
+            inputMade.value = (parseInt(inputMade.value) || 0) + blockMetrics.made;
+            inputAnswered.value = (parseInt(inputAnswered.value) || 0) + blockMetrics.answered;
+            inputMeetings.value = (parseInt(inputMeetings.value) || 0) + blockMetrics.objective;
+            
+            updateDashboard(); // Atualiza gráficos e barras gerais
+            
+            const btn = event.currentTarget;
+            const originalContent = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-check text-green-500"></i> Sincronizado!';
+            setTimeout(() => btn.innerHTML = originalContent, 2000);
+        }
+
+        // Iniciar
+        window.onload = function() {
+            updateDashboard();
+            updateTimerUI(); // Inicializa o display do cronômetro
+        };
+    </script>
+</body>
+</html>
